@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Northforge</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <nav class="menubar" id="menubar">
+      <div class="brand"><span class="logo">N</span><span>Northforge</span></div>
+
+      <div class="menu">
+        <button class="menu-btn" data-menu-btn>Archivo</button>
+        <div class="menu-pop">
+          <button class="menu-item" id="mi-add-mod">Añadir mod…</button>
+          <div class="menu-item has-sub" tabindex="0">
+            <span>Abrir carpeta</span><span class="menu-caret">▸</span>
+            <div class="menu-sub">
+              <button class="menu-item" data-open-dir="mods_root">Mods (raíz)</button>
+              <button class="menu-item" data-open-dir="profile">Perfil actual</button>
+              <button class="menu-item" data-open-dir="inis">INIs del perfil</button>
+              <button class="menu-item" data-open-dir="saves">Saves del perfil</button>
+              <button class="menu-item" data-open-dir="config">Configuración</button>
+              <button class="menu-item" data-open-dir="install">Instalación del juego</button>
+              <button class="menu-item" data-open-dir="prefix">Prefix Proton</button>
+              <button class="menu-item" data-open-dir="logs">Logs</button>
+            </div>
+          </div>
+          <div class="menu-sep"></div>
+          <button class="menu-item" id="mi-rescan">Re-escanear</button>
+          <div class="menu-sep"></div>
+          <button class="menu-item" id="btn-settings">Ajustes…</button>
+          <div class="menu-sep"></div>
+          <button class="menu-item" id="mi-quit">Salir</button>
+        </div>
+      </div>
+
+      <div class="menu">
+        <button class="menu-btn" data-menu-btn>Juego</button>
+        <div class="menu-pop">
+          <button class="menu-item" id="mi-mount">Montar overlay</button>
+          <button class="menu-item" id="mi-unmount">Desmontar overlay</button>
+          <div class="menu-sep"></div>
+          <button class="menu-item" id="mi-sync">Sincronizar plugins</button>
+          <div class="menu-sep"></div>
+          <button class="menu-item" id="mi-launch-skse">Lanzar con SKSE</button>
+          <button class="menu-item" id="mi-launch-steam">Lanzar con Launcher</button>
+        </div>
+      </div>
+
+      <div class="menu">
+        <button class="menu-btn" data-menu-btn>Ver</button>
+        <div class="menu-pop">
+          <button class="menu-item" data-toggle-panel="mods-panel">Mods</button>
+          <button class="menu-item" data-toggle-panel="plugins-panel">Plugins</button>
+          <button class="menu-item" data-toggle-panel="tools-panel">Herramientas</button>
+          <div class="menu-sep"></div>
+          <button class="menu-item" id="btn-conflicts">Conflictos de archivos…</button>
+          <button class="menu-item" id="btn-overwrite">Overwrite…</button>
+        </div>
+      </div>
+
+      <div class="menu">
+        <button class="menu-btn" data-menu-btn>Ayuda</button>
+        <div class="menu-pop">
+          <button class="menu-item" id="btn-logs">Abrir carpeta de logs</button>
+          <div class="menu-sep"></div>
+          <button class="menu-item" id="mi-about">Acerca de Northforge</button>
+        </div>
+      </div>
+    </nav>
+
+    <div class="contextbar">
+      <select id="game-select" aria-label="Juego"></select>
+      <select id="profile-select" aria-label="Perfil" title="Perfil de mods"></select>
+      <button id="btn-manage-profiles" class="icon-btn" title="Gestionar perfiles">⋯</button>
+      <div class="spacer"></div>
+      <button id="btn-sync" class="secondary">Sincronizar</button>
+      <button id="btn-overlay" class="success-ghost">Montar overlay</button>
+      <select id="launch-via" title="Vía de lanzamiento">
+        <option value="skse">SKSE</option>
+        <option value="steam">Launcher</option>
+      </select>
+      <button id="btn-launch" class="primary">▶ Lanzar juego</button>
+      <span id="skse-flag" class="hint"></span>
+    </div>
+  </header>
+
+  <div id="warn-banner" class="warn-banner" hidden></div>
+  <div id="vcredist-banner" class="warn-banner" hidden></div>
+  <div id="mounted-banner" class="info-banner" hidden>Overlay montado — si añades o cambias mods se desmontará solo para hacerlo seguro (al lanzar se ofrece remontar).</div>
+
+  <div class="paths-strip" id="paths-strip">
+    <button class="path-chip" id="chip-install" title=""></button>
+    <button class="path-chip" id="chip-prefix" title=""></button>
+  </div>
+
+  <main>
+    <details class="panel" id="mods-panel" open>
+      <summary>
+        <span class="panel-title">Mods (<span id="mods-count">…</span>)</span>
+        <button class="switch master" id="mods-master" role="switch" aria-checked="false"
+          title="Activar/desactivar todos los mods"></button>
+      </summary>
+      <div class="section-toolbar">
+        <input id="search" type="search" placeholder="🔍 Buscar mod…" aria-label="Buscar mod" />
+        <div class="spacer"></div>
+        <button id="btn-detect-versions" class="ghost"
+          title="Rellena las versiones que faltan (1.0) a partir del nombre de archivo, descargas y meta.ini">Detectar versiones</button>
+        <button id="btn-pick">+ Añadir mod</button>
+      </div>
+      <div id="mods-selection" class="selection-bar" hidden>
+        <span id="sel-count" class="sel-count">0 seleccionados</span>
+        <button id="sel-top" title="Mover seleccionados al inicio de la lista (cargan primero)">⤒ Al inicio</button>
+        <button id="sel-up" title="Subir un puesto">↑ Subir</button>
+        <button id="sel-down" title="Bajar un puesto">↓ Bajar</button>
+        <button id="sel-bottom" title="Mover seleccionados al final de la lista (ganan conflictos)">⤓ Al final</button>
+        <span class="sep"></span>
+        <button id="sel-enable" class="ghost" title="Activar seleccionados">Activar</button>
+        <button id="sel-disable" class="ghost" title="Desactivar seleccionados">Desactivar</button>
+        <span class="sep"></span>
+        <button id="sel-delete" class="danger-ghost" title="Eliminar seleccionados del disco">Eliminar</button>
+        <button id="sel-clear" class="ghost" title="Limpiar selección (Esc)">Limpiar</button>
+      </div>
+      <div id="mods-root"><p class="hint">Cargando…</p></div>
+    </details>
+    <details class="panel" id="plugins-panel">
+      <summary>
+        <span class="panel-title">Plugins (<span id="plugins-count">…</span>)</span>
+        <button class="switch master" id="plugins-master" role="switch" aria-checked="false" disabled
+          title="Encender/apagar todos los plugins"></button>
+      </summary>
+      <div class="section-toolbar">
+        <input id="plugins-search" type="search" placeholder="🔍 Buscar plugin…" aria-label="Buscar plugin" />
+        <div class="spacer"></div>
+        <button id="btn-sort-masters" class="ghost"
+          title="Ordena los plugins dejando los masters antes que sus dependientes">Masters primero</button>
+      </div>
+      <div id="plugins-warnings"></div>
+      <div id="plugins-root"><p class="hint">Se cargan al abrir.</p></div>
+    </details>
+    <details class="panel" id="tools-panel">
+      <summary>Herramientas (<span id="tools-count">…</span>)</summary>
+      <p class="hint">Se ejecutan con el overlay montado (LOOT, Nemesis, BodySlide…). Arrastra un .exe aquí para registrarlo.</p>
+      <div id="tools-root"><p class="hint">Se cargan al abrir.</p></div>
+      <div class="row" style="margin-top:8px">
+        <button id="btn-tool-add-main" class="ghost">+ Añadir herramienta…</button>
+      </div>
+    </details>
+  </main>
+
+  <div id="drop-overlay" hidden>
+    <div class="drop-box">Suelta el .zip / .7z / .rar para instalarlo, o un .exe para registrarlo como herramienta</div>
+  </div>
+
+  <div id="busy-overlay" hidden>
+    <div class="busy-box"><span class="spinner"></span><span id="busy-text">Agregando mod…</span></div>
+  </div>
+
+  <dialog id="settings-dialog">
+    <h2>Ajustes</h2>
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="rutas" role="tab">Rutas</button>
+      <button class="tab" data-tab="pantalla" role="tab">Pantalla</button>
+      <button class="tab" data-tab="avanzado" role="tab">Avanzado</button>
+    </div>
+
+    <section class="tab-panel active" data-panel="rutas">
+      <div class="pathrow" id="row-install"></div>
+      <div class="pathrow" id="row-prefix"></div>
+      <div class="pathrow" id="row-steamask"></div>
+      <div class="pathrow" id="row-steamvr" hidden></div>
+      <p class="hint">La integración con Steam (pregunta o inicio desde SteamVR) requiere Steam cerrado para aplicarse.</p>
+      <p class="hint" id="mount-hint"></p>
+    </section>
+
+    <section class="tab-panel" data-panel="pantalla">
+      <div class="pathrow" id="row-display">
+        <span class="lbl">Pantalla</span>
+        <select id="disp-mode" title="Modo de pantalla">
+          <option value="fullscreen">Completa</option>
+          <option value="borderless">Sin bordes</option>
+          <option value="windowed">Ventana</option>
+        </select>
+        <input id="disp-w" type="number" min="640" max="7680" step="1" title="Ancho" />
+        <span class="hint">×</span>
+        <input id="disp-h" type="number" min="480" max="4320" step="1" title="Alto" />
+        <select id="disp-preset" title="Resoluciones comunes">
+          <option value="">Resolución…</option>
+          <option value="1280x720">1280 × 720</option>
+          <option value="1920x1080">1920 × 1080</option>
+          <option value="2560x1440">2560 × 1440</option>
+          <option value="3840x2160">3840 × 2160</option>
+        </select>
+        <label class="chk"><input id="disp-vsync" type="checkbox" /> VSync</label>
+        <button id="btn-display-apply">Aplicar</button>
+      </div>
+      <p class="hint" id="display-hint">Lee y escribe el *Prefs.ini del perfil actual.</p>
+    </section>
+
+    <section class="tab-panel" data-panel="avanzado">
+      <p class="hint">Ingesta manual de un archivo (casos avanzados). Normalmente basta con “Añadir mod”.</p>
+      <div class="form-grid">
+        <label>Archivo <input id="ing-archive" type="text" placeholder="/ruta/al/mod.zip" /></label>
+        <label>ID <input id="ing-id" type="text" placeholder="coolsword" /></label>
+        <label>Nombre <input id="ing-name" type="text" placeholder="Cool Sword" /></label>
+        <label>Versión <input id="ing-version" type="text" placeholder="1.0" /></label>
+        <button id="btn-ingest">Ingerir</button>
+      </div>
+    </section>
+
+    <div class="dlg-actions">
+      <button id="btn-close-settings" class="primary">Cerrar</button>
+    </div>
+  </dialog>
+
+  <dialog id="profiles-dialog">
+    <h2>Perfiles</h2>
+    <div class="pathrow">
+      <span class="lbl">Nuevo</span>
+      <input id="new-profile" type="text" placeholder="nombre…" maxlength="64" />
+      <button id="btn-profile-create">Crear</button>
+      <button id="btn-profile-clone" class="ghost" title="Duplicar el perfil actual">Duplicar actual</button>
+    </div>
+    <div id="profiles-list"></div>
+    <div class="dlg-actions">
+      <button id="btn-close-profiles" class="primary">Cerrar</button>
+    </div>
+  </dialog>
+
+  <dialog id="about-dialog">
+    <h2>Northforge</h2>
+    <p class="hint">Gestor de mods nativo para Linux con overlay <code>fuse-overlayfs</code>.<br />
+      Sin inyección de DLLs: el juego ve un <code>Data/</code> normal.</p>
+    <p class="hint" id="about-version"></p>
+    <div class="dlg-actions">
+      <button id="btn-close-about" class="primary">Cerrar</button>
+    </div>
+  </dialog>
+
+  <dialog id="confirm-dialog">
+    <h2 id="cf-title">Confirmar</h2>
+    <p id="cf-body"></p>
+    <div class="dlg-actions">
+      <button id="cf-cancel" class="ghost">Cancelar</button>
+      <button id="cf-alt" class="secondary" hidden></button>
+      <button id="cf-ok" class="primary">Aceptar</button>
+    </div>
+  </dialog>
+
+  <dialog id="fomod-dialog">
+    <div class="fz-head">
+      <img id="fz-modimg" alt="" hidden />
+      <div>
+        <h2 id="fz-title">Instalador</h2>
+        <p class="hint" id="fz-step-label"></p>
+      </div>
+    </div>
+    <div id="fz-body"></div>
+    <p class="hint err" id="fz-error" hidden></p>
+    <div class="dlg-actions">
+      <button id="fz-cancel" class="ghost">Cancelar</button>
+      <button id="fz-back" class="ghost">← Atrás</button>
+      <button id="fz-next" class="secondary">Siguiente →</button>
+      <button id="fz-install" class="primary" hidden>Instalar</button>
+    </div>
+  </dialog>
+
+  <dialog id="conflicts-dialog">
+    <h2>Conflictos de archivos</h2>
+    <p class="hint" id="conflicts-sub"></p>
+    <input id="conflicts-filter" type="search" placeholder="🔍 Filtrar por ruta o mod…" />
+    <div id="conflicts-body"></div>
+    <div class="dlg-actions">
+      <button id="btn-close-conflicts" class="primary">Cerrar</button>
+    </div>
+  </dialog>
+
+  <dialog id="overwrite-dialog">
+    <h2>Overwrite <small class="hint">— archivos generados en tiempo de ejecución</small></h2>
+    <div id="overwrite-body"></div>
+    <div class="row" style="margin-top:8px">
+      <input id="promote-id" type="text" placeholder="id-del-nuevo-mod" />
+      <input id="promote-name" type="text" placeholder="Nombre" />
+      <button id="btn-promote" class="secondary">Promover selección a mod</button>
+      <button id="btn-close-overwrite" class="ghost">Cerrar</button>
+    </div>
+  </dialog>
+
+  <footer>
+    <span id="counts"></span>
+    <span id="ov-state"></span>
+    <span id="status">Listo.</span>
+    <span id="root-path" class="truncate"></span>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

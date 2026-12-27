@@ -1,0 +1,11 @@
+/target
+/gen/schemas/
+/releases/
+
+# Editores / sistema
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
