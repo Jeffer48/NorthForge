@@ -26,9 +26,9 @@ encoding_rs = "0.8"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["fmt", "env-filter"] }
 tracing-appender = "0.2"
-tauri = "2"
+tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 goblin = "0.10.7"
 
 [build-dependencies]
-tauri-build = "2"
+tauri-build = { version = "2", features = [] }

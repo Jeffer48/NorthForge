@@ -109,7 +109,8 @@ fn main() -> Result<()> {
         tracing::info!("GDK_BACKEND=x11: decoración nativa de KWin");
     }
     match args.get(1).map(|s| s.as_str()) {
-        Some("gui") => northforge::run_gui(),
+        // Sin argumentos (p. ej. desde el .desktop del AppImage) abre la GUI.
+        None | Some("gui") => northforge::run_gui(),
         Some("demo-ingest") => demo_ingest(),
         Some("demo-phase3") => demo_phase3(),
         Some("steam-paths") => {
