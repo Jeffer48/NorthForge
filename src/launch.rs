@@ -260,6 +260,17 @@ pub fn resolve_skse_launch(
     })
 }
 
+/// Asegura `d3dx9_42=n,b` en `WINEDLLOVERRIDES` para que Proton cargue el
+/// preloader nativo de Engine Fixes (Parte 2, en la raíz del juego) en vez de
+/// su propia DLL del prefix. Respeta overrides existentes del usuario.
+pub fn dll_overrides_with_d3dx9(existing: Option<&str>) -> String {
+    match existing.map(str::trim).filter(|s| !s.is_empty()) {
+        None => "d3dx9_42=n,b".to_string(),
+        Some(v) if v.to_ascii_lowercase().contains("d3dx9_42") => v.to_string(),
+        Some(v) => format!("{v};d3dx9_42=n,b"),
+    }
+}
+
 /// Lanza `skse64_loader.exe` vía Proton. `dry_run` solo imprime el comando.
 pub fn launch_skse(ctx: &SkseLaunch, dry_run: bool) -> Result<()> {
     let steam_env = steam_env_vars(ctx.app_id);
@@ -268,9 +279,11 @@ pub fn launch_skse(ctx: &SkseLaunch, dry_run: bool) -> Result<()> {
         .map(|(k, v)| format!("{k}={v}"))
         .collect::<Vec<_>>()
         .join(" ");
+    let winedll = dll_overrides_with_d3dx9(std::env::var("WINEDLLOVERRIDES").ok().as_deref());
     println!(
-        "[launch] {} STEAM_COMPAT_DATA_PATH={} STEAM_COMPAT_CLIENT_INSTALL_PATH={} {} run {}",
+        "[launch] {} WINEDLLOVERRIDES={} STEAM_COMPAT_DATA_PATH={} STEAM_COMPAT_CLIENT_INSTALL_PATH={} {} run {}",
         steam_env_str,
+        winedll,
         ctx.compatdata_dir.display(),
         ctx.steam_client.display(),
         ctx.proton_bin.display(),
@@ -284,6 +297,7 @@ pub fn launch_skse(ctx: &SkseLaunch, dry_run: bool) -> Result<()> {
         .arg(&ctx.loader)
         .env("STEAM_COMPAT_DATA_PATH", &ctx.compatdata_dir)
         .env("STEAM_COMPAT_CLIENT_INSTALL_PATH", &ctx.steam_client)
+        .env("WINEDLLOVERRIDES", &winedll)
         .current_dir(&ctx.install_dir);
     for (key, value) in steam_env_vars(ctx.app_id) {
         cmd.env(key, value);
@@ -295,8 +309,22 @@ pub fn launch_skse(ctx: &SkseLaunch, dry_run: bool) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::{proton_dir_for_tool, proton_rank, steam_env_vars};
+    use super::{dll_overrides_with_d3dx9, proton_dir_for_tool, proton_rank, steam_env_vars};
     use std::path::PathBuf;
+
+    #[test]
+    fn dll_overrides_ensure_native_preloader() {
+        assert_eq!(dll_overrides_with_d3dx9(None), "d3dx9_42=n,b");
+        assert_eq!(dll_overrides_with_d3dx9(Some("  ")), "d3dx9_42=n,b");
+        assert_eq!(
+            dll_overrides_with_d3dx9(Some("ddraw=n,b")),
+            "ddraw=n,b;d3dx9_42=n,b"
+        );
+        assert_eq!(
+            dll_overrides_with_d3dx9(Some("D3DX9_42=n,b;foo=1")),
+            "D3DX9_42=n,b;foo=1"
+        );
+    }
 
     #[test]
     fn steam_env_vars_carry_app_id() {

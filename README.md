@@ -41,7 +41,7 @@ Northforge evita la inyección de DLL de herramientas como Mod Organizer 2 (USVF
   - Inyecta el entorno de Steam necesario (`STEAM_COMPAT_*`, `SteamAppId`, `SteamGameId`, `SteamOverlayGameId`) para que SKSEVR inicialice.
   - Lanzamiento alternativo vía Steam (`steam -applaunch <APP_ID>`).
   - Indicador de arranque leyendo el log de SKSE (`sksevr.log` / `skse64.log`).
-  - Opción **Pregunta en Steam**: script de lanzamiento Normal/SKSE gestionado desde la app (con Steam cerrado).
+  - Opción **Pregunta en Steam**: script de lanzamiento Normal/SKSE gestionado desde la app (con Steam cerrado). En Skyrim VR, si SteamVR está abierto (lanzando desde el visor), se omite la ventana del escritorio y se lanza directo con SKSE; desde el escritorio sin SteamVR pregunta con normalidad.
   - Opción **Agregar inicio a SteamVR** (Ajustes → Rutas, para Skyrim VR): apunta el `LaunchOptions` del juego a un script que monta el overlay del perfil activo y lanza con SKSE sin diálogo. Permite pulsar **Jugar** en Steam (también desde Steam Link en el visor) y jugar con mods; al salir se desmonta y restaura `Data/`.
   - Las opciones personalizadas existentes (p. ej. variables de entorno antes de `%command%`) **se conservan**: se combinan con el script de Northforge al activar la integración y se restauran al quitarla.
   - También hay un botón **Borrar opciones personalizadas** (con advertencia que muestra el valor actual) que elimina solo las opciones propias del usuario; si una integración de Northforge estaba activa, esta sigue funcionando. Se guarda respaldo del `localconfig.vdf` antes de escribir.

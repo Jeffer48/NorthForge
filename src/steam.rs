@@ -510,6 +510,8 @@ pub fn our_launch_value(game_id: &str) -> Result<String> {
 }
 
 /// (Re)genera el script preguntón con kdialog/zenity y fallback a normal.
+/// En Skyrim VR, si SteamVR está abierto (lanzando desde el visor), la
+/// ventana del escritorio no se vería: se lanza directo con SKSE.
 pub fn write_ask_script(game_id: &str) -> Result<PathBuf> {
     let nf_bin = std::env::current_exe().context("current_exe")?;
     let content = format!(
@@ -528,7 +530,13 @@ pick() {{
         echo normal
     fi
 }}
-CHOICE="$(pick)" || exit 0
+# En Skyrim VR desde el visor la ventana del escritorio no se ve: si SteamVR
+# está abierto, se asume modo mods (SKSE) sin preguntar.
+if [ "$GAME" = "skyrim_vr" ] && (pgrep -x vrserver >/dev/null 2>&1 || pgrep -x vrmonitor >/dev/null 2>&1); then
+    CHOICE=skse
+else
+    CHOICE="$(pick)" || exit 0
+fi
 case "$CHOICE" in
     skse) exec "$NF_BIN" play "$GAME" --via skse ;;
     *) exec "$@" ;;

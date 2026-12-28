@@ -2016,6 +2016,18 @@ fn steam_ask_status(
             }
         }
     }
+    // Mantener los scripts activos al día con la build actual (útil tras
+    // actualizar Northforge sin tener que desactivar/reactivar la integración).
+    if enabled {
+        if let Err(e) = steam::write_ask_script(&game_id) {
+            tracing::warn!("no se pudo regenerar el script de pregunta: {e:#}");
+        }
+    }
+    if vr_enabled {
+        if let Err(e) = steam::write_vr_script(&game_id) {
+            tracing::warn!("no se pudo regenerar el script de inicio VR: {e:#}");
+        }
+    }
     Ok(SteamAskStatus {
         enabled,
         vr_enabled,

@@ -167,15 +167,37 @@ impl ActiveMount {
     }
 }
 
-/// ¿Está el juego corriendo? Best-effort vía pgrep (si no hay pgrep, false).
+/// ¿Es un envoltorio de lanzamiento (Steam `reaper SteamLaunch`, nuestros
+/// scripts de integración con Steam) y no el juego en sí? Sus cmdlines
+/// contienen el nombre del exe (por `%command%`) pero no son el juego.
+fn is_launcher_wrapper(cmdline: &str) -> bool {
+    let l = cmdline.to_ascii_lowercase();
+    l.contains("steamlaunch") || l.contains("northforge-steam-")
+}
+
+/// ¿Está el juego corriendo? Best-effort vía pgrep + filtrado de envoltorios
+/// de Steam (si no hay pgrep, false).
 pub fn game_running(game: &BethesdaGame) -> bool {
     let pattern = game.definition().exe_names.join("|");
-    Command::new("pgrep")
-        .arg("-fi")
-        .arg(&pattern)
-        .output()
-        .map(|o| o.status.success())
-        .unwrap_or(false)
+    let Ok(out) = Command::new("pgrep").arg("-fi").arg(&pattern).output() else {
+        return false;
+    };
+    if !out.status.success() {
+        return false;
+    }
+    for pid in String::from_utf8_lossy(&out.stdout).lines().map(str::trim) {
+        if pid.is_empty() {
+            continue;
+        }
+        let Ok(bytes) = std::fs::read(format!("/proc/{pid}/cmdline")) else {
+            continue;
+        };
+        let cmd = String::from_utf8_lossy(&bytes).replace('\0', " ");
+        if !is_launcher_wrapper(&cmd) {
+            return true;
+        }
+    }
+    false
 }
 
 /// Resuelve el install dir (override manual o auto-scan).
@@ -358,7 +380,11 @@ pub fn recover_stale(
         return Ok(false);
     };
     let paths = GamePaths::new(install, game);
-    if !is_mounted(&paths.base_data) && !(paths.stash_data.exists() && !paths.base_data.exists()) {
+    let base_missing = !paths.base_data.exists();
+    let base_empty = dir_is_empty(&paths.base_data);
+    if !is_mounted(&paths.base_data)
+        && !(paths.stash_data.exists() && (base_missing || base_empty))
+    {
         return Ok(false);
     }
     if is_mounted(&paths.base_data) {
@@ -367,10 +393,7 @@ pub fn recover_stale(
     // Casos: (no base + stash) -> renombrar; (base vacía + stash) -> quitar base y renombrar.
     if paths.stash_data.is_dir() && !paths.base_data.exists() {
         std::fs::rename(&paths.stash_data, &paths.base_data)?;
-    } else if paths.stash_data.is_dir()
-        && paths.base_data.is_dir()
-        && std::fs::read_dir(&paths.base_data)?.next().is_none()
-    {
+    } else if paths.stash_data.is_dir() && dir_is_empty(&paths.base_data) {
         std::fs::remove_dir(&paths.base_data)?;
         std::fs::rename(&paths.stash_data, &paths.base_data)?;
     } else {
@@ -378,6 +401,14 @@ pub fn recover_stale(
     }
     clear_marker(storage, game_id, profile_name);
     Ok(true)
+}
+
+/// ¿El directorio existe y está vacío?
+fn dir_is_empty(p: &Path) -> bool {
+    p.is_dir()
+        && std::fs::read_dir(p)
+            .map(|mut it| it.next().is_none())
+            .unwrap_or(false)
 }
 
 #[cfg(test)]
@@ -448,9 +479,34 @@ pub fn needs_recovery(
     if !paths.base_data.exists() {
         return true;
     }
-    paths
-        .base_data
-        .is_dir()
-        .then(|| std::fs::read_dir(&paths.base_data).map(|mut it| it.next().is_none()).unwrap_or(false))
-        .unwrap_or(false)
+    dir_is_empty(&paths.base_data)
+}
+
+#[cfg(test)]
+mod wrapper_tests {
+    use super::is_launcher_wrapper;
+
+    #[test]
+    fn launcher_wrappers_are_not_the_game() {
+        assert!(is_launcher_wrapper(
+            "reaper SteamLaunch AppId=611670 -- \"/home/x/.local/share/northforge/northforge-steam-ask-skyrim_vr.sh\" %command% /p/proton waitforexitandrun /g/SkyrimVR.exe"
+        ));
+        assert!(is_launcher_wrapper(
+            "/bin/bash /home/x/.local/share/northforge/northforge-steam-vr-skyrim_vr.sh /p/proton waitforexitandrun /g/SkyrimVR.exe"
+        ));
+        assert!(!is_launcher_wrapper("Z:\\mnt\\juegos\\SkyrimVR\\SkyrimVR.exe"));
+        assert!(!is_launcher_wrapper("/usr/bin/wine /juegos/SkyrimVR/SkyrimVR.exe"));
+    }
+
+    #[test]
+    fn empty_dir_detection() {
+        let root = std::path::PathBuf::from("/tmp/nf_empty_test");
+        let _ = std::fs::remove_dir_all(&root);
+        assert!(!super::dir_is_empty(&root));
+        std::fs::create_dir_all(&root).unwrap();
+        assert!(super::dir_is_empty(&root));
+        std::fs::write(root.join("x"), "1").unwrap();
+        assert!(!super::dir_is_empty(&root));
+        std::fs::remove_dir_all(&root).unwrap();
+    }
 }

@@ -1,6 +1,6 @@
 {
   "productName": "Northforge",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "identifier": "dev.northforge.app",
   "build": {
     "frontendDist": "./ui",

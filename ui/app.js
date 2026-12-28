@@ -82,6 +82,8 @@ function renderChip(id, label, dir, source, kind, gameId) {
 async function renderSteamAsk(gameId) {
   const row = $("row-steamask");
   const vrRow = $("row-steamvr");
+  const vrHint = $("steam-vr-hint");
+  if (vrHint) vrHint.hidden = gameId !== "skyrim_vr";
   let st;
   try {
     st = await invoke("steam_ask_status", { gameId });

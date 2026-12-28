@@ -101,6 +101,8 @@ fn ask_script_is_executable_and_keeps_command() -> anyhow::Result<()> {
     let raw = fs::read_to_string(&p)?;
     assert!(raw.contains("\"$@\""), "rama normal debe ejecutar %command%");
     assert!(raw.contains("play \"skyrim_se\" --via skse") || raw.contains("play \"$GAME\" --via skse")); 
+    assert!(raw.contains("pgrep -x vrserver"), "VR sin ventana si SteamVR está abierto");
+    assert!(raw.contains("CHOICE=skse"));
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
