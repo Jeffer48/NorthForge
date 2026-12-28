@@ -1,5 +1,4 @@
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use anyhow::{Context, Result};
 
@@ -179,7 +178,7 @@ fn is_launcher_wrapper(cmdline: &str) -> bool {
 /// de Steam (si no hay pgrep, false).
 pub fn game_running(game: &BethesdaGame) -> bool {
     let pattern = game.definition().exe_names.join("|");
-    let Ok(out) = Command::new("pgrep").arg("-fi").arg(&pattern).output() else {
+    let Ok(out) = crate::procenv::command("pgrep").arg("-fi").arg(&pattern).output() else {
         return false;
     };
     if !out.status.success() {

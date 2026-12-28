@@ -1,5 +1,5 @@
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command};
+use std::process::Child;
 
 use anyhow::{Context, Result};
 
@@ -114,7 +114,7 @@ impl OverlayConfig {
         println!("[overlay] fuse-overlayfs -o {} {}", opts, self.target_mount.display());
         tracing::info!("mount {} lower={}", self.target_mount.display(), self.lowerdir_arg());
 
-        let child: Child = Command::new("fuse-overlayfs")
+        let child: Child = crate::procenv::command("fuse-overlayfs")
             .arg("-o")
             .arg(&opts)
             .arg(&self.target_mount)
@@ -219,14 +219,14 @@ pub fn is_mounted(target: &Path) -> bool {
 pub fn unmount_target(target: &Path) -> Result<()> {
     for bin in ["fusermount", "fusermount3"] {
         // Intento limpio.
-        let clean = Command::new(bin).arg("-u").arg(target).output();
+        let clean = crate::procenv::command(bin).arg("-u").arg(target).output();
         if let Ok(out) = clean {
             if out.status.success() {
                 tracing::info!("desmontado {} con {} -u", target.display(), bin);
                 return Ok(());
             }
             // Fallback lazy.
-            let lazy = Command::new(bin).arg("-uz").arg(target).output();
+            let lazy = crate::procenv::command(bin).arg("-uz").arg(target).output();
             if let Ok(lazy_out) = lazy {
                 if lazy_out.status.success() {
                     tracing::info!("desmontado {} con {} -uz", target.display(), bin);

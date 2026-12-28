@@ -227,7 +227,7 @@ fn extract_rar(archive: &Path, dest: &Path) -> Result<()> {
         // sobrescribe; `-p-` no pide contraseña.
         let names = list_lines(&bin, &["lb", "-p-"], archive, |l| l.to_string())?;
         validate_entries(&names, archive)?;
-        let out = std::process::Command::new(&bin)
+        let out = crate::procenv::command(&bin)
             .args(["x", "-o+", "-p-", "--"])
             .arg(archive)
             .arg(format!("{}/", dest.display()))
@@ -247,7 +247,7 @@ fn extract_rar(archive: &Path, dest: &Path) -> Result<()> {
             let names = list_lines(&list_bin, &[], archive, |l| l.to_string())?;
             validate_entries(&names, archive)?;
             // `-D` no crea carpeta contenedora; `-f` sobrescribe.
-            let out = std::process::Command::new(&extract_bin)
+            let out = crate::procenv::command(&extract_bin)
                 .args(["-o", &dest.to_string_lossy(), "-D", "-f", "--"])
                 .arg(archive)
                 .output()
@@ -278,7 +278,7 @@ fn list_lines<T>(
     archive: &Path,
     f: impl Fn(&str) -> T,
 ) -> Result<Vec<T>> {
-    let out = std::process::Command::new(bin)
+    let out = crate::procenv::command(bin)
         .args(args)
         .arg(archive)
         .output()
@@ -312,7 +312,7 @@ fn validate_entries(names: &[String], archive: &Path) -> Result<()> {
 /// Extrae un `.zip`/`.rar` con el CLI 7-Zip. Antes valida los nombres listados
 /// (el CLI no sanea `..`/absolutas igual que la librería Rust).
 fn extract_with_7z(bin: &str, archive: &Path, dest: &Path) -> Result<()> {
-    let list = std::process::Command::new(bin)
+    let list = crate::procenv::command(bin)
         .args(["l", "-ba", "-slt"])
         .arg(archive)
         .output()
@@ -337,7 +337,7 @@ fn extract_with_7z(bin: &str, archive: &Path, dest: &Path) -> Result<()> {
             "entrada zip fuera del destino: {n}"
         );
     }
-    let out = std::process::Command::new(bin)
+    let out = crate::procenv::command(bin)
         .args(["x", "-y"])
         .arg(format!("-o{}", dest.display()))
         .arg("--")

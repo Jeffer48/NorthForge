@@ -1,5 +1,4 @@
 use std::path::PathBuf;
-use std::process::Command;
 
 use anyhow::{Context, Result};
 
@@ -122,7 +121,7 @@ pub fn run_tool_raw(
         tool.path.display(),
         args.join(" ")
     );
-    let out = Command::new(&paths.proton_bin)
+    let out = crate::procenv::command(&paths.proton_bin)
         .arg("run")
         .arg(&tool.path)
         .args(&args)

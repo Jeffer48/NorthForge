@@ -135,7 +135,7 @@ pub fn protontricks_available() -> bool {
 /// Instala el runtime VC++ 2015-2022 (`vcrun2022`) en el prefix del juego.
 /// El llamante debe comprobar que Steam está cerrado.
 pub fn install_vcredist(app_id: u32) -> Result<String> {
-    let out = std::process::Command::new("protontricks")
+    let out = crate::procenv::command("protontricks")
         .arg(app_id.to_string())
         .arg("vcrun2022")
         .output()

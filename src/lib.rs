@@ -10,6 +10,7 @@ pub mod inis;
 pub mod launch;
 pub mod log;
 pub mod overlay;
+pub mod procenv;
 pub mod settings;
 pub mod storage;
 pub mod steam;
@@ -399,7 +400,7 @@ async fn pick_folder(app: tauri::AppHandle) -> Result<Option<String>, String> {
 
 fn native_pick_folder() -> Option<String> {
     let home = dirs::home_dir().map(|h| h.to_string_lossy().into_owned()).unwrap_or_default();
-    let out = std::process::Command::new("kdialog")
+    let out = crate::procenv::command("kdialog")
         .args(["--getexistingdirectory", &home, "--title", "Elegir carpeta"])
         .output();
     if let Ok(o) = out {
@@ -411,7 +412,7 @@ fn native_pick_folder() -> Option<String> {
             return None;
         }
     }
-    let out = std::process::Command::new("zenity")
+    let out = crate::procenv::command("zenity")
         .args(["--file-selection", "--directory", "--title=Elegir carpeta"])
         .output();
     if let Ok(o) = out {
@@ -1001,7 +1002,7 @@ async fn pick_archive_file(app: tauri::AppHandle) -> Result<Option<String>, Stri
 fn native_pick_file() -> Option<String> {
     let home = dirs::home_dir().map(|h| h.to_string_lossy().into_owned()).unwrap_or_default();
     // kdialog: aspecto 100% Dolphin en KDE.
-    let out = std::process::Command::new("kdialog")
+    let out = crate::procenv::command("kdialog")
         .args([
             "--getopenfilename",
             &home,
@@ -1019,7 +1020,7 @@ fn native_pick_file() -> Option<String> {
             return None; // cancelado
         }
     }
-    let out = std::process::Command::new("zenity")
+    let out = crate::procenv::command("zenity")
         .args([
             "--file-selection",
             "--title=Seleccionar mod",
@@ -1919,7 +1920,7 @@ async fn pick_exe_file(app: tauri::AppHandle) -> Result<Option<String>, String> 
         // kdialog/zenity primero (aspecto nativo).
         let home = dirs::home_dir().map(|h| h.to_string_lossy().into_owned()).unwrap_or_default();
         let pick = || -> Option<String> {
-            let out = std::process::Command::new("kdialog")
+            let out = crate::procenv::command("kdialog")
                 .args(["--getopenfilename", &home, "Ejecutables (*.exe)", "--title", "Seleccionar herramienta"])
                 .output();
             if let Ok(o) = out {
@@ -1931,7 +1932,7 @@ async fn pick_exe_file(app: tauri::AppHandle) -> Result<Option<String>, String> 
                     return None;
                 }
             }
-            let out = std::process::Command::new("zenity")
+            let out = crate::procenv::command("zenity")
                 .args(["--file-selection", "--title=Seleccionar herramienta", "--file-filter=Ejecutables | *.exe *.EXE"])
                 .output();
             if let Ok(o) = out {
@@ -2334,7 +2335,7 @@ pub fn resolve_app_dir(
 /// Abre `dir` con el explorador predeterminado. No crea nada ni valida
 /// contenido: abrir es abrir, bajo responsabilidad del usuario.
 fn open_dir_path(dir: &Path) -> Result<String, String> {
-    std::process::Command::new("xdg-open")
+    crate::procenv::command("xdg-open")
         .arg(dir)
         .spawn()
         .map_err(|e| format!("xdg-open: {e}"))?;

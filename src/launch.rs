@@ -1,5 +1,4 @@
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use anyhow::{Context, Result};
 
@@ -30,7 +29,7 @@ pub fn launch_via_steam(app_id: u32, dry_run: bool) -> Result<()> {
     if dry_run {
         return Ok(());
     }
-    Command::new(bin)
+    crate::procenv::command(bin)
         .args(&args)
         .spawn()
         .with_context(|| format!("ejecutar {bin}"))?;
@@ -39,7 +38,7 @@ pub fn launch_via_steam(app_id: u32, dry_run: bool) -> Result<()> {
 }
 
 fn has_bin(name: &str) -> bool {
-    Command::new("which")
+    crate::procenv::command("which")
         .arg(name)
         .output()
         .map(|o| o.status.success())
@@ -292,7 +291,7 @@ pub fn launch_skse(ctx: &SkseLaunch, dry_run: bool) -> Result<()> {
     if dry_run {
         return Ok(());
     }
-    let mut cmd = Command::new(&ctx.proton_bin);
+    let mut cmd = crate::procenv::command(&ctx.proton_bin);
     cmd.arg("run")
         .arg(&ctx.loader)
         .env("STEAM_COMPAT_DATA_PATH", &ctx.compatdata_dir)

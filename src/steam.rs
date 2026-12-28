@@ -1,5 +1,4 @@
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use anyhow::{Context, Result};
 
@@ -218,13 +217,13 @@ pub const VR_MARKER: &str = "northforge-steam-vr-";
 
 /// ¿Está Steam corriendo? Best-effort (nativo + flatpak).
 pub fn steam_running() -> bool {
-    let native = Command::new("pgrep")
+    let native = crate::procenv::command("pgrep")
         .arg("-x")
         .arg("steam")
         .output()
         .map(|o| o.status.success())
         .unwrap_or(false);
-    let flatpak = Command::new("pgrep")
+    let flatpak = crate::procenv::command("pgrep")
         .arg("-f")
         .arg("com.valvesoftware.Steam")
         .output()
