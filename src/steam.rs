@@ -509,11 +509,27 @@ pub fn our_launch_value(game_id: &str) -> Result<String> {
     Ok(format!("\"{}\" %command%", ask_script_path(game_id)?.display()))
 }
 
+/// Dentro de un AppImage, `current_exe()` es una ruta temporal montada; el
+/// runtime expone la ruta real del AppImage en `$APPIMAGE`, que es la que
+/// debe quedar escrita en los scripts de lanzamiento.
+fn launcher_path() -> Result<PathBuf> {
+    let exe = std::env::current_exe().context("current_exe")?;
+    let appimage = std::env::var_os("APPIMAGE").map(PathBuf::from);
+    Ok(pick_launcher(exe, appimage))
+}
+
+fn pick_launcher(exe: PathBuf, appimage: Option<PathBuf>) -> PathBuf {
+    match appimage {
+        Some(p) if p.is_file() => p,
+        _ => exe,
+    }
+}
+
 /// (Re)genera el script preguntón con kdialog/zenity y fallback a normal.
 /// En Skyrim VR, si SteamVR está abierto (lanzando desde el visor), la
 /// ventana del escritorio no se vería: se lanza directo con SKSE.
 pub fn write_ask_script(game_id: &str) -> Result<PathBuf> {
-    let nf_bin = std::env::current_exe().context("current_exe")?;
+    let nf_bin = launcher_path()?;
     let content = format!(
         r#"#!/usr/bin/env bash
 # Northforge: pregunta Normal o SKSE al pulsar Jugar en Steam ({game_id}).
@@ -576,7 +592,7 @@ pub fn our_vr_launch_value(game_id: &str) -> Result<String> {
 /// --via skse`: monta el overlay del perfil activo, lanza con SKSE y al salir
 /// desmonta y restaura el Data original.
 pub fn write_vr_script(game_id: &str) -> Result<PathBuf> {
-    let nf_bin = std::env::current_exe().context("current_exe")?;
+    let nf_bin = launcher_path()?;
     let content = format!(
         r#"#!/usr/bin/env bash
 # Northforge: inicio directo desde Steam/SteamVR ({game_id}).
@@ -644,7 +660,20 @@ pub fn compose_launch_value(script: &Path, custom: Option<&str>) -> Result<Strin
 
 #[cfg(test)]
 mod tests {
-    use super::compat_tool_in_vdf;
+    use super::{compat_tool_in_vdf, pick_launcher};
+    use std::path::PathBuf;
+
+    #[test]
+    fn launcher_prefers_existing_appimage() {
+        let exe = PathBuf::from("/tmp/exe-nf");
+        let missing = PathBuf::from("/tmp/nf-appimage-inexistente");
+        assert_eq!(pick_launcher(exe.clone(), Some(missing)), exe);
+        let ai = PathBuf::from("/tmp/nf-appimage-test");
+        std::fs::write(&ai, "x").unwrap();
+        assert_eq!(pick_launcher(exe.clone(), Some(ai.clone())), ai);
+        assert_eq!(pick_launcher(exe.clone(), None), exe);
+        let _ = std::fs::remove_file(ai);
+    }
 
     const VDF: &str = r#""InstallConfigStore"
 {
